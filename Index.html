@@ -1,0 +1,2022 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LifeOS — Offline Personal Tracker</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --surface: #12161f;
+      --surface-2: #191f2c;
+      --border: #262e3f;
+      --border-strong: #374259;
+      --text: #e6ebf2;
+      --muted: #8b97ad;
+      --accent: #3b82f6;
+      --accent-dim: rgba(59, 130, 246, 0.14);
+      --ok: #22c55e;
+      --ok-dim: rgba(34, 197, 94, 0.14);
+      --warn: #eab308;
+      --warn-dim: rgba(234, 179, 8, 0.14);
+      --danger: #ef4444;
+      --danger-dim: rgba(239, 68, 68, 0.14);
+      --bar-bg: #202736;
+      --bar-fill: #94a3b8;
+      --radius: 10px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    body { min-height: 100vh; display: flex; }
+
+    /* Layout */
+    .sidebar {
+      width: 240px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      flex-shrink: 0;
+    }
+    .main {
+      flex: 1;
+      min-width: 0;
+      padding: 24px 28px 90px;
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+    .mobile-header, .mobile-nav { display: none; }
+
+    @media (max-width: 820px) {
+      body { flex-direction: column; }
+      .sidebar { display: none; }
+      .mobile-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 16px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        position: sticky;
+        top: 0;
+        z-index: 30;
+      }
+      .mobile-nav {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: var(--surface);
+        border-top: 1px solid var(--border);
+        padding: 6px 8px;
+        z-index: 40;
+      }
+      .main { padding: 16px 14px 86px; width: 100%; }
+    }
+
+    /* Typography & Brand */
+    .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 24px; padding: 0 6px; }
+    .brand-mark {
+      width: 32px; height: 32px; border-radius: 8px;
+      background: var(--surface-2); border: 1px solid var(--border-strong);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 13px; color: var(--text);
+    }
+    .brand h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.02em; }
+    .brand p { margin: 0; font-size: 11px; color: var(--muted); }
+
+    h2 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+    h3 { margin: 0; font-size: 15px; font-weight: 600; }
+    .muted { color: var(--muted); }
+    .small { font-size: 12px; }
+    .xs { font-size: 11px; }
+    .bold { font-weight: 600; }
+    .num { font-variant-numeric: tabular-nums; }
+
+    /* Navigation Buttons */
+    .nav-list { display: flex; flex-direction: column; gap: 4px; }
+    .nav-btn {
+      width: 100%; display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 10px 12px; border-radius: 8px;
+      background: transparent; border: 1px solid transparent;
+      color: var(--muted); font-size: 13px; font-weight: 500;
+      cursor: pointer; text-align: left;
+    }
+    .nav-btn:hover { color: var(--text); background: var(--surface-2); }
+    .nav-btn.active {
+      color: var(--text); background: var(--surface-2);
+      border-color: var(--border-strong);
+    }
+    .mob-btn {
+      background: none; border: none; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      padding: 6px; border-radius: 8px; font-size: 10px; font-weight: 600; cursor: pointer;
+    }
+    .mob-btn.active { color: var(--text); background: var(--surface-2); }
+
+    /* Cards & Grids */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .card-tight { padding: 12px 14px; }
+    .grid { display: grid; gap: 14px; }
+    .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .grid-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    @media (max-width: 900px) {
+      .grid-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-3 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .row { display: flex; align-items: center; gap: 8px; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .wrap { flex-wrap: wrap; }
+    .stack { display: flex; flex-direction: column; gap: 16px; }
+    .stack-sm { display: flex; flex-direction: column; gap: 10px; }
+    .mt-1 { margin-top: 4px; } .mt-2 { margin-top: 8px; } .mt-3 { margin-top: 12px; } .mt-4 { margin-top: 16px; }
+
+    /* Simple Minimal Flat Progress Bars (NO gradients / flashy colors) */
+    .bar-track {
+      width: 100%;
+      height: 6px;
+      background: var(--bar-bg);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: var(--bar-fill);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .bar-fill.accent { background: var(--accent); }
+    .bar-fill.ok { background: var(--ok); }
+    .bar-fill.danger { background: var(--danger); }
+
+    /* Buttons & Inputs */
+    button, input, select, textarea { font-family: inherit; font-size: 13px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 13px; border-radius: 8px;
+      background: var(--surface-2); border: 1px solid var(--border-strong);
+      color: var(--text); font-weight: 500; cursor: pointer;
+    }
+    .btn:hover { background: #222a3a; }
+    .btn-primary { background: var(--text); color: #0b0e14; border-color: var(--text); font-weight: 600; }
+    .btn-primary:hover { background: #cfd6e1; }
+    .btn-accent { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+    .btn-accent:hover { background: #2563eb; }
+    .btn-danger { color: var(--danger); border-color: rgba(239,68,68,0.35); background: var(--danger-dim); }
+    .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 7px; }
+    .btn-icon {
+      background: transparent; border: none; color: var(--muted);
+      cursor: pointer; padding: 4px 6px; border-radius: 6px;
+    }
+    .btn-icon:hover { color: var(--text); background: var(--surface-2); }
+
+    .input, select.input {
+      width: 100%; padding: 8px 10px; border-radius: 8px;
+      background: var(--bg); border: 1px solid var(--border-strong);
+      color: var(--text); outline: none;
+    }
+    .input:focus { border-color: var(--accent); }
+    label.field-label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; font-weight: 500; }
+
+    /* Badges */
+    .badge {
+      display: inline-flex; align-items: center; padding: 2px 8px;
+      border-radius: 999px; font-size: 11px; font-weight: 600;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+    }
+    .badge.danger { background: var(--danger-dim); border-color: rgba(239,68,68,0.4); color: #fca5a5; }
+    .badge.ok { background: var(--ok-dim); border-color: rgba(34,197,94,0.35); color: #86efac; }
+    .badge.warn { background: var(--warn-dim); border-color: rgba(234,179,8,0.35); color: #fde047; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th {
+      text-align: left; color: var(--muted); font-weight: 600;
+      padding: 8px 10px 8px 0; border-bottom: 1px solid var(--border); white-space: nowrap;
+    }
+    td { padding: 9px 10px 9px 0; border-bottom: 1px solid rgba(38,46,63,0.6); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+
+    /* Checkbox */
+    .ex-check {
+      width: 19px; height: 19px; accent-color: var(--ok);
+      cursor: pointer; flex-shrink: 0;
+    }
+    .ex-done .ex-name { text-decoration: line-through; color: var(--muted); }
+
+    /* Searchable Combobox */
+    .combo { position: relative; }
+    .combo-list {
+      position: absolute; top: 100%; left: 0; right: 0; z-index: 25;
+      background: var(--surface); border: 1px solid var(--border-strong);
+      border-radius: 8px; margin-top: 4px; max-height: 220px; overflow-y: auto;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.5);
+    }
+    .combo-item {
+      padding: 8px 11px; cursor: pointer; display: flex; justify-content: space-between;
+      align-items: center; gap: 8px; border-bottom: 1px solid rgba(38,46,63,0.5);
+      font-size: 12.5px;
+    }
+    .combo-item:last-child { border-bottom: none; }
+    .combo-item:hover { background: var(--surface-2); }
+
+    /* Modals */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(0,0,0,0.72);
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-box {
+      width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto;
+      background: var(--surface); border: 1px solid var(--border-strong);
+      border-radius: 12px; padding: 20px;
+    }
+    .modal-wide { max-width: 720px; }
+
+    /* Hidden utility */
+    .hidden { display: none !important; }
+
+    /* Toast */
+    #toast {
+      position: fixed; bottom: 78px; left: 50%; transform: translateX(-50%);
+      background: var(--surface-2); border: 1px solid var(--border-strong);
+      color: var(--text); padding: 9px 16px; border-radius: 999px;
+      font-size: 12px; font-weight: 600; z-index: 90;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+      opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    #toast.show { opacity: 1; }
+    @media (min-width: 821px) { #toast { bottom: 24px; } }
+
+    /* Tutorial SVG Animations (100% offline stick-figure movement) */
+    .tut-stage {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px; min-height: 210px;
+    }
+    @keyframes animSquat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(28px); }
+    }
+    @keyframes animBench {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(26px); }
+    }
+    @keyframes animCurl {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-105deg); }
+    }
+    @keyframes animPushdown {
+      0%, 100% { transform: rotate(-60deg); }
+      50% { transform: rotate(10deg); }
+    }
+    @keyframes animRaise {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-78deg); }
+    }
+    @keyframes animRaiseR {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(78deg); }
+    }
+    @keyframes animRow {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-22px); }
+    }
+    @keyframes animPullup {
+      0%, 100% { transform: translateY(18px); }
+      50% { transform: translateY(-16px); }
+    }
+    .anim-squat { animation: animSquat 2.2s ease-in-out infinite; transform-origin: center; }
+    .anim-bench { animation: animBench 2s ease-in-out infinite; }
+    .anim-curl { animation: animCurl 1.8s ease-in-out infinite; transform-origin: 100px 92px; }
+    .anim-pushdown { animation: animPushdown 1.8s ease-in-out infinite; transform-origin: 100px 85px; }
+    .anim-raise-l { animation: animRaise 2s ease-in-out infinite; transform-origin: 88px 72px; }
+    .anim-raise-r { animation: animRaiseR 2s ease-in-out infinite; transform-origin: 112px 72px; }
+    .anim-row { animation: animRow 1.8s ease-in-out infinite; }
+    .anim-pullup { animation: animPullup 2.2s ease-in-out infinite; }
+    .tut-item {
+      padding: 8px 10px; border-radius: 7px; cursor: pointer;
+      border: 1px solid transparent; font-size: 12.5px;
+    }
+    .tut-item:hover { background: var(--surface-2); }
+    .tut-item.active { background: var(--surface-2); border-color: var(--border-strong); color: var(--text); font-weight: 600; }
+  </style>
+</head>
+<body>
+
+  <!-- Desktop Sidebar -->
+  <aside class="sidebar">
+    <div>
+      <div class="brand">
+        <div class="brand-mark">LO</div>
+        <div>
+          <h1>LifeOS</h1>
+          <p>Offline Personal Tracker</p>
+        </div>
+      </div>
+      <nav class="nav-list">
+        <button class="nav-btn" data-tab="overview"><span>Overview</span></button>
+        <button class="nav-btn" data-tab="money">
+          <span>Money & Khata</span>
+          <span id="sidebarDueBadge" class="badge danger hidden">0</span>
+        </button>
+        <button class="nav-btn" data-tab="gym"><span>Gym</span></button>
+        <button class="nav-btn" data-tab="calories"><span>Calories</span></button>
+      </nav>
+    </div>
+
+    <div class="stack-sm" style="border-top:1px solid var(--border); padding-top:14px;">
+      <div class="row-between">
+        <span class="xs muted">Currency</span>
+        <select id="currencySelect" class="input" style="width:auto; padding:4px 8px; font-size:12px;">
+          <option value="Rs.">PKR (Rs.)</option>
+          <option value="$">USD ($)</option>
+          <option value="€">EUR (€)</option>
+          <option value="£">GBP (£)</option>
+        </select>
+      </div>
+      <div class="grid grid-2" style="gap:6px;">
+        <button class="btn btn-sm" onclick="exportData()">Export</button>
+        <label class="btn btn-sm" style="cursor:pointer;">
+          Import
+          <input type="file" accept=".json" onchange="importData(event)" class="hidden" />
+        </label>
+      </div>
+      <button class="btn-icon xs" onclick="openModal('modalReset')" style="text-align:center;">Reset / Sample Data</button>
+    </div>
+  </aside>
+
+  <!-- Mobile Header -->
+  <header class="mobile-header">
+    <div class="row">
+      <div class="brand-mark" style="width:28px;height:28px;font-size:11px;">LO</div>
+      <span class="bold" style="font-size:15px;">LifeOS</span>
+    </div>
+    <div class="row">
+      <select id="currencySelectMobile" class="input" style="width:auto; padding:4px 6px; font-size:11px;">
+        <option value="Rs.">Rs.</option>
+        <option value="$">$</option>
+        <option value="€">€</option>
+        <option value="£">£</option>
+      </select>
+      <button class="btn btn-sm" onclick="openModal('modalSettings')">Backup</button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="main">
+
+    <!-- ==================== OVERVIEW ==================== -->
+    <section id="tab-overview" class="stack">
+      <div class="row-between">
+        <div>
+          <p class="xs muted" id="todayDateLabel">Today</p>
+          <h2>Overview</h2>
+        </div>
+        <span class="badge ok">Offline Storage Active</span>
+      </div>
+
+      <div id="overviewKhataAlert" class="card card-tight hidden" style="border-left:3px solid var(--danger);">
+        <div class="row-between">
+          <div>
+            <div class="bold small">Khata Call Reminders Due</div>
+            <div class="xs muted mt-1" id="overviewKhataAlertText"></div>
+          </div>
+          <button class="btn btn-sm btn-danger" onclick="switchTab('money')">Open Khata</button>
+        </div>
+      </div>
+
+      <div class="grid grid-3">
+        <div class="card" style="cursor:pointer;" onclick="switchTab('money')">
+          <div class="xs muted bold">NET WORTH</div>
+          <div class="num mt-1" style="font-size:24px;font-weight:700;" id="ovNetWorth">Rs. 0</div>
+          <div class="row-between xs muted mt-2">
+            <span>Pocket: <strong style="color:var(--text);" id="ovPocket">Rs. 0</strong></span>
+            <span>Lent: <strong style="color:var(--text);" id="ovLent">Rs. 0</strong></span>
+          </div>
+          <div class="mt-3">
+            <div class="row-between xs muted" style="margin-bottom:4px;">
+              <span>Spent vs Income</span><span class="num" id="ovSpendPct">0%</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill" id="ovSpendBar" style="width:0%"></div></div>
+          </div>
+        </div>
+
+        <div class="card" style="cursor:pointer;" onclick="switchTab('gym')">
+          <div class="xs muted bold">ACTIVE WORKOUT</div>
+          <div class="mt-1" style="font-size:18px;font-weight:700;" id="ovGymDay">—</div>
+          <div class="xs muted mt-1" id="ovGymMuscles">—</div>
+          <div class="mt-3">
+            <div class="row-between xs muted" style="margin-bottom:4px;">
+              <span>Session Completed</span><span class="num" id="ovGymDone">0 / 0</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill ok" id="ovGymBar" style="width:0%"></div></div>
+          </div>
+        </div>
+
+        <div class="card" style="cursor:pointer;" onclick="switchTab('calories')">
+          <div class="xs muted bold">CALORIES TODAY</div>
+          <div class="num mt-1" style="font-size:24px;font-weight:700;"><span id="ovCalLeft">0</span> <span class="xs muted" style="font-weight:400;">kcal left</span></div>
+          <div class="xs muted mt-1" id="ovCalSub">0 / 2,400 kcal</div>
+          <div class="mt-3">
+            <div class="row-between xs muted" style="margin-bottom:4px;">
+              <span>Daily Target</span><span class="num" id="ovCalPct">0%</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill accent" id="ovCalBar" style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Quick Actions</h3>
+        <div class="row wrap mt-3">
+          <button class="btn" onclick="switchTab('money'); openModal('modalExpense')">+ Log Expense</button>
+          <button class="btn" onclick="switchTab('money'); openModal('modalWithdraw')">Withdraw to Pocket</button>
+          <button class="btn" onclick="switchTab('money'); openModal('modalKhata')">+ Khata Entry</button>
+          <button class="btn" onclick="switchTab('gym'); openTutorialModal()">Exercise Tutorials</button>
+          <button class="btn" onclick="switchTab('calories')">+ Log Meal</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MONEY & KHATA ==================== -->
+    <section id="tab-money" class="stack hidden">
+      <div class="row-between">
+        <div>
+          <h2>Money & Khata</h2>
+          <p class="xs muted mt-1">Income sources, accounts, pocket cash, expenses & friend lending ledger.</p>
+        </div>
+        <div class="row wrap">
+          <button class="btn btn-sm btn-primary" onclick="openIncomeModal()">+ Income</button>
+          <button class="btn btn-sm" onclick="openModal('modalWithdraw')">Withdraw to Pocket</button>
+          <button class="btn btn-sm" onclick="openModal('modalExpense')">+ Expense</button>
+          <button class="btn btn-sm" onclick="openModal('modalKhata')">+ Khata</button>
+        </div>
+      </div>
+
+      <div class="grid grid-5">
+        <div class="card card-tight">
+          <div class="xs muted">Net Worth</div>
+          <div class="num bold mt-1" style="font-size:18px;" id="mNetWorth">Rs. 0</div>
+        </div>
+        <div class="card card-tight">
+          <div class="xs muted">Total Income</div>
+          <div class="num bold mt-1" style="font-size:18px;" id="mTotalIncome">Rs. 0</div>
+        </div>
+        <div class="card card-tight">
+          <div class="xs muted">Total Expenses</div>
+          <div class="num bold mt-1" style="font-size:18px;" id="mTotalExpenses">Rs. 0</div>
+        </div>
+        <div class="card card-tight">
+          <div class="xs muted">Cash in Pocket</div>
+          <div class="num bold mt-1" style="font-size:18px;" id="mPocketCash">Rs. 0</div>
+        </div>
+        <div class="card card-tight">
+          <div class="xs muted">Total Lent</div>
+          <div class="num bold mt-1" style="font-size:18px;" id="mTotalLent">Rs. 0</div>
+        </div>
+      </div>
+
+      <!-- Accounts -->
+      <div class="card">
+        <div class="row-between">
+          <h3>Accounts & Cash in Pocket</h3>
+          <button class="btn btn-sm" onclick="openModal('modalAccount')">+ Add Account</button>
+        </div>
+        <div class="grid grid-2 mt-3" id="accountsList"></div>
+      </div>
+
+      <!-- Income & Expenses Breakdown -->
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="row-between">
+            <h3>Income Sources</h3>
+            <span class="xs muted" id="incomeCountLabel">0 entries</span>
+          </div>
+          <div class="stack-sm mt-3" id="incomeList"></div>
+        </div>
+
+        <div class="card">
+          <div class="row-between">
+            <h3>Spending Breakdown</h3>
+            <span class="xs muted" id="expenseCountLabel">0 entries</span>
+          </div>
+          <div class="stack-sm mt-3" id="expenseBreakdown"></div>
+        </div>
+      </div>
+
+      <!-- Friends Khata -->
+      <div class="card">
+        <div class="row-between">
+          <div class="row">
+            <h3>Friends Khata (Ledger)</h3>
+            <span id="khataDueBadge" class="badge danger hidden">0 Due</span>
+          </div>
+          <button class="btn btn-sm" onclick="openModal('modalKhata')">+ Give / Receive</button>
+        </div>
+        <div class="grid grid-2 mt-3" id="khataList"></div>
+      </div>
+
+      <!-- Recent Expenses -->
+      <div class="card">
+        <h3>Recent Expenses</h3>
+        <div class="table-wrap mt-2">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th><th>Note</th><th>Category</th><th>Account</th><th style="text-align:right;">Amount</th><th></th>
+              </tr>
+            </thead>
+            <tbody id="recentExpensesBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== GYM ==================== -->
+    <section id="tab-gym" class="stack hidden">
+      <div class="row-between">
+        <div>
+          <h2>Gym & Workout Plans</h2>
+          <p class="xs muted mt-1">Customizable workout split, exercise completion checkboxes, weight history & offline tutorials.</p>
+        </div>
+        <div class="row wrap">
+          <button class="btn btn-accent" onclick="openTutorialModal()">Tutorial</button>
+          <button class="btn" onclick="openPlanDayModal()">+ New Day / Plan</button>
+          <button class="btn" onclick="resetSessionTicks()">Reset Session</button>
+        </div>
+      </div>
+
+      <!-- Workout Day Selector Tabs -->
+      <div class="row wrap" id="gymDayTabs"></div>
+
+      <!-- Active Workout Day Card -->
+      <div class="card stack-sm" id="gymDayCard">
+        <div class="row-between" style="border-bottom:1px solid var(--border); padding-bottom:12px;">
+          <div>
+            <h3 id="activeGymDayTitle" style="font-size:17px;">Day 1</h3>
+            <p class="xs muted mt-1" id="activeGymDayMuscles">—</p>
+          </div>
+          <div class="row wrap">
+            <button class="btn btn-sm" onclick="openPlanDayModal(state.activeGymDay)">Edit Day</button>
+            <button class="btn btn-sm btn-danger" onclick="deleteActiveGymDay()">Delete Day</button>
+            <button class="btn btn-sm btn-primary" onclick="openModal('modalExercise')">+ Add Exercise</button>
+          </div>
+        </div>
+
+        <!-- Simple monochrome session completion bar -->
+        <div>
+          <div class="row-between xs muted" style="margin-bottom:4px;">
+            <span>Session Progress</span>
+            <span class="num" id="gymSessionText">0 / 0 completed</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill ok" id="gymSessionBar" style="width:0%"></div></div>
+        </div>
+
+        <div class="stack-sm mt-2" id="gymExercisesList"></div>
+      </div>
+    </section>
+
+    <!-- ==================== CALORIES ==================== -->
+    <section id="tab-calories" class="stack hidden">
+      <div class="row-between">
+        <div>
+          <h2>Calorie Tracker</h2>
+          <p class="xs muted mt-1">Body stats & step-adjusted calculator (Katch-McArdle) with searchable Pakistani food database.</p>
+        </div>
+        <button class="btn btn-sm" onclick="openModal('modalCustomFood')">+ Custom Food</button>
+      </div>
+
+      <!-- Body Stats & Goal Calculator -->
+      <div class="card">
+        <div class="row-between">
+          <h3>Body Stats & Goal Calculator</h3>
+          <span class="badge" id="calcSummaryBadge">Auto-calculated</span>
+        </div>
+        <div class="grid grid-5 mt-3">
+          <div>
+            <label class="field-label">Weight (kg)</label>
+            <input type="number" step="0.1" class="input" id="statWeight" onchange="recalcCalories()" />
+          </div>
+          <div>
+            <label class="field-label">Height (cm)</label>
+            <input type="number" class="input" id="statHeight" onchange="recalcCalories()" />
+          </div>
+          <div>
+            <label class="field-label">Body Fat (%)</label>
+            <input type="number" step="0.5" min="4" max="55" class="input" id="statBf" onchange="recalcCalories()" />
+          </div>
+          <div>
+            <label class="field-label">Daily Steps</label>
+            <input type="number" step="500" min="0" class="input" id="statSteps" onchange="recalcCalories()" />
+          </div>
+          <div>
+            <label class="field-label">Target Goal</label>
+            <select class="input" id="statGoal" onchange="recalcCalories()">
+              <option value="loss">Weight Loss</option>
+              <option value="recomp">Body Recomposition</option>
+              <option value="gain">Weight Gain</option>
+            </select>
+          </div>
+        </div>
+        <div class="row wrap xs muted mt-3" id="calcFormulaReadout" style="gap:16px;"></div>
+      </div>
+
+      <!-- Daily Progress Bars & Water -->
+      <div class="grid grid-2">
+        <div class="card stack-sm">
+          <div class="row-between">
+            <h3>Calories & Macros</h3>
+            <span class="xs muted num" id="calLeftLabel">0 kcal left</span>
+          </div>
+          <div>
+            <div class="row-between small" style="margin-bottom:4px;">
+              <span class="bold">Calories</span>
+              <span class="num muted" id="calProgressText">0 / 2,400 kcal</span>
+            </div>
+            <div class="bar-track" style="height:8px;"><div class="bar-fill accent" id="calProgressBar" style="width:0%"></div></div>
+          </div>
+          <div class="grid grid-3 mt-1" style="gap:10px;">
+            <div>
+              <div class="row-between xs" style="margin-bottom:3px;">
+                <span>Protein</span><span class="num muted" id="proText">0/0g</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill" id="proBar" style="width:0%"></div></div>
+            </div>
+            <div>
+              <div class="row-between xs" style="margin-bottom:3px;">
+                <span>Carbs</span><span class="num muted" id="carbText">0/0g</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill" id="carbBar" style="width:0%"></div></div>
+            </div>
+            <div>
+              <div class="row-between xs" style="margin-bottom:3px;">
+                <span>Fats</span><span class="num muted" id="fatText">0/0g</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill" id="fatBar" style="width:0%"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card stack-sm" style="justify-content:space-between;">
+          <div>
+            <div class="row-between">
+              <h3>Water Intake</h3>
+              <span class="small num muted" id="waterText">0 / 8 glasses (0.0 L)</span>
+            </div>
+            <div class="bar-track mt-2" style="height:8px;"><div class="bar-fill" id="waterBar" style="width:0%"></div></div>
+          </div>
+          <div class="row wrap mt-2">
+            <button class="btn btn-sm" onclick="addWater(1)">+ 1 Glass (250ml)</button>
+            <button class="btn btn-sm" onclick="addWater(2)">+ 2 Glasses (500ml)</button>
+            <button class="btn btn-sm" onclick="resetWater()">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Meal Entry System with Searchable Dropdown -->
+      <div class="card">
+        <h3>Log a Meal</h3>
+        <form onsubmit="handleAddMealEntry(event)" class="grid grid-4 mt-3" style="align-items:end;">
+          <div>
+            <label class="field-label">Meal Time</label>
+            <select class="input" id="mealSlotSelect">
+              <option value="Breakfast">Breakfast</option>
+              <option value="Lunch">Lunch</option>
+              <option value="Dinner">Dinner</option>
+              <option value="Snack">Snack</option>
+            </select>
+          </div>
+          <div class="combo" style="grid-column: span 2;">
+            <label class="field-label">Search Food (Pakistani & Standard)</label>
+            <input type="text" class="input" id="foodSearchInput" placeholder="Type e.g. Biryani, Roti, Karahi, Eggs..." autocomplete="off" onfocus="openFoodDropdown()" oninput="filterFoodDropdown()" />
+            <div id="foodDropdownList" class="combo-list hidden"></div>
+          </div>
+          <div class="row" style="align-items:end;">
+            <div style="flex:1;">
+              <label class="field-label">Servings</label>
+              <input type="number" step="0.25" min="0.25" value="1" class="input" id="mealQtyInput" />
+            </div>
+            <button type="submit" class="btn btn-primary" style="height:35px;">Add</button>
+          </div>
+        </form>
+        <div class="xs muted mt-2" id="selectedFoodPreview">Select a food from the searchable list above to see its nutrition per serving.</div>
+      </div>
+
+      <!-- Logged Meals Today -->
+      <div class="card">
+        <h3>Today's Meals</h3>
+        <div class="stack-sm mt-3" id="todayMealsList"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-nav">
+    <button class="mob-btn" data-tab="overview">Home</button>
+    <button class="mob-btn" data-tab="money">Money</button>
+    <button class="mob-btn" data-tab="gym">Gym</button>
+    <button class="mob-btn" data-tab="calories">Calories</button>
+  </nav>
+
+  <!-- Toast -->
+  <div id="toast"></div>
+
+  <!-- ==================== MODALS ==================== -->
+  <div id="modalOverlay" class="modal-overlay hidden" onclick="closeOnBackdrop(event)">
+
+    <!-- Income Add/Edit Modal -->
+    <div id="modalIncome" class="modal-box hidden">
+      <div class="row-between">
+        <h3 id="incomeModalTitle">Add Income</h3>
+        <button class="btn-icon" onclick="closeAllModals()">✕</button>
+      </div>
+      <form onsubmit="handleSaveIncome(event)" class="stack-sm mt-3">
+        <input type="hidden" name="editId" id="incEditId" />
+        <div><label class="field-label">Source</label><input required class="input" name="source" id="incSource" placeholder="Salary, Freelance, Business" /></div>
+        <div><label class="field-label">Amount</label><input required type="number" min="1" step="any" class="input" name="amount" id="incAmount" /></div>
+        <div><label class="field-label">Account</label><select required class="input" name="accountId" id="incAccount"></select></div>
+        <div><label class="field-label">Date</label><input type="date" class="input" name="date" id="incDate" /></div>
+        <button type="submit" class="btn btn-primary mt-1">Save Income</button>
+      </form>
+    </div>
+
+    <!-- Account Modal -->
+    <div id="modalAccount" class="modal-box hidden">
+      <div class="row-between">
+        <h3>Add Account</h3>
+        <button class="btn-icon" onclick="closeAllModals()">✕</button>
+      </div>
+      <form onsubmit="handleAddAccount(event)" class="stack-sm mt-3">
+        <div><label class="field-label">Account Name</label><input required class="input" name="name" placeholder="HBL Bank, JazzCash, EasyPaisa" /></div>
+        <div><label class="field-label">Opening Balance</label><input required type="number" min="0" step="any" class="input" name="balance" /></div>
+        <button type="submit" class="btn btn-primary mt-1">Add Account</button>
+      </form>
+    </div>
+
+    <!-- Withdraw Modal -->
+    <div id="modalWithdraw" class="modal-box hidden">
+      <div class="row-between">
+        <h3>Withdraw to Cash in Pocket</h3>
+        <button class="btn-icon" onclick="closeAllModals()">✕</button>
+      </div>
+      <form onsubmit="handleWithdraw(event)" class="stack-sm mt-3">
+        <div><label class="field-label">From Account</label><select required class="input" name="fromAccountId" id="withdrawFrom"></select></div>
+        <div><label class="field-label">Amount</label><input required type="number" min="1" step="any" class="input" name="amount" /></div>
+        <button type="submit" class="btn btn-primary mt-1">Transfer to Pocket</button>
+      </form>
+    </div>
+
+    <!-- Expense Modal -->
+    <div id="modalExpense" class="modal-box hidden">
+      <div class="row-between">
+        <h3>Log Expense</h3>
+        <button class="btn-icon" onclick="closeAllModals()">✕</button>
+      </div>
+      <form onsubmit="handleAddExpense(event)" class="stack-sm mt-3">
+        <div><label class="field-label">Amount</label><input required type="number" min="1" step="any" class="input" name="amount" /></div>
+        <div>
+          <label class="field-label">Category</label>
+          <select class="input" name="category">
+            <option>Food</option><option>Transport</option><option>Bills</option>
+            <option>Gym</option><option>Shopping</option><option>Health</option><option>Other</option>
+          </select>
+        </div>
+        <div><label class="field-label">Paid From</label><select required class="input" name="accountId" id="expAccount"></select></div>
+        <div><label class="field-label">Note</label><input class="input" name="note" placeholder="Petrol, Groceries, Internet" /></div>
+        <div><label class="field-label">Date</label><input type="date" class="input" name="date" /></div>
+        <button type="submit" class="btn btn-primary mt-1">Save Expense</button>
+      </form>
+    </div>
+
+    <!-- Khata Modal -->
+    <div id="modalKhata" class="modal-box hidden">
+      <div class="row-between">
+        <h3>Friends Khata Entry</h3>
+        <button class="btn-icon" onclick="closeAllModals()">✕</button>
+      </div>
+      <form onsubmit="handleAddKhata(event)" class="stack-sm mt-3">
+        <div>
+          <label class="field-label">Type</label>
+          <select class="input" name="type">
+            <option value="give">Give Money (Lent to friend)</option>
+            <option value="receive">Receive Money (Repayment)</option>
+          </select>
+        </div>
+        <div><label class="field-label">Friend's Name</label><input required class="input" name="friendName" list="friendsDatalist" placeholder="Enter or pick name" /><datalist id="friendsDatalist"></datalist></div>
+        <div><label class="field-label">Amount</label><input required type="number" min="1" step="any" class="input" name="amount" /></div>
+        <div><label class="field-label">Account</label><select required class="input" name="accountId" id="khataAccount"></select></div>
+        <div><label class="field-label">Note</label><input class="input" name="note" placeholder="Reason" /></div>
+        <div><label class="field-label">Call Reminder Date (optional)</label><input type="date" class="input" name="reminderDate" /></div>
+        <button type="submit" class="btn btn-primary mt-1">Save Khata Entry</button>
+      </form>
+    </div>
+
+    <!-- Workout Plan Day Add/Edit Modal -->
+    <div id="modalPlanDay" class="modal-box hidden">
+      <div class="row-between">
+        <h3 id="planDayModalTitle">New Workout Day</h3>
+        <button class="btn-icon" onclick="closeAllModals()">✕</button>
+      </div>
+      <form onsubmit="handleSavePlanDay(event)" class="stack-sm mt-3">
+        <input type="hidden" name="editIdx" id="planEditIdx" />
+        <div><label class="field-label">Day Name</label><input required class="input" name="name" id="planDayName" placeholder="e.g., Day 6: Arms & Core" /></div>
+        <div><label class="field-label">Target Muscles</label><input class="input" name="muscles" id="planDayMuscles" placeholder="e.g., Biceps, Triceps, Abs" /></div>
+        <button type="submit" class="btn btn-primary mt-1">Save Day</button>
+      </form>
+    </div>
+
+    <!-- Add Exercise Modal -->
+    <div id="modalExercise" class="modal-box hidden">
+      <div class="row-between">
+        <h3>Add Exercise</h3>
+        <button class="btn-icon" onclick="closeAllModals()">✕</button>
+      </div>
+      <form onsubmit="handleAddExercise(event)" class="stack-sm mt-3">
+        <div><label class="field-label">Exercise Name</label><input required class="input" name="name" placeholder="e.g., Incline Dumbbell Press" /></div>
+        <div><label class="field-label">Target Muscle</label><input class="input" name="muscle" placeholder="e.g., Upper Chest" /></div>
+        <button type="submit" class="btn btn-primary mt-1">Add to Day</button>
+      </form>
+    </div>
+
+    <!-- Exercise History Modal -->
+    <div id="modalExHistory" class="modal-box hidden">
+      <div class="row-between">
+        <div>
+          <h3 id="exHistTitle">History</h3>
+          <p class="xs muted mt-1" id="exHistBest">Best: —</p>
+        </div>
+        <button class="btn-icon" onclick="closeAllModals()">✕</button>
+      </div>
+      <div class="stack-sm mt-3" id="exHistList"></div>
+    </div>
+
+    <!-- Exercise Tutorial Modal (Searchable + Animated SVG) -->
+    <div id="modalTutorial" class="modal-box modal-wide hidden">
+      <div class="row-between" style="border-bottom:1px solid var(--border); padding-bottom:10px;">
+        <div>
+          <h3>Exercise Tutorials (Offline)</h3>
+          <p class="xs muted">Search any movement to view animated form demonstration & cues.</p>
+        </div>
+        <button class="btn-icon" onclick="closeAllModals()">✕</button>
+      </div>
+      <div class="grid grid-2 mt-3" style="grid-template-columns: 220px 1fr;">
+        <div class="stack-sm">
+          <input type="text" class="input" id="tutSearchInput" placeholder="Search exercise..." oninput="renderTutorialList()" />
+          <div id="tutList" style="max-height:280px; overflow-y:auto; display:flex; flex-direction:column; gap:3px;"></div>
+        </div>
+        <div class="stack-sm">
+          <div class="tut-stage" id="tutSvgStage"></div>
+          <div>
+            <div class="row-between">
+              <h3 id="tutExName">—</h3>
+              <span class="badge" id="tutExMuscle">—</span>
+            </div>
+            <ul id="tutExCues" class="small muted mt-2" style="padding-left:18px; margin:6px 0 0;"></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Custom Food Modal -->
+    <div id="modalCustomFood" class="modal-box hidden">
+      <div class="row-between">
+        <h3>Add Custom Food</h3>
+        <button class="btn-icon" onclick="closeAllModals()">✕</button>
+      </div>
+      <form onsubmit="handleAddCustomFood(event)" class="stack-sm mt-3">
+        <div><label class="field-label">Food Name</label><input required class="input" name="name" placeholder="e.g., Homemade Chicken Roll" /></div>
+        <div><label class="field-label">Serving Description</label><input class="input" name="unit" placeholder="e.g., 1 roll / 1 bowl" value="1 serving" /></div>
+        <div class="grid grid-2">
+          <div><label class="field-label">Calories (kcal)</label><input required type="number" min="0" class="input" name="calories" /></div>
+          <div><label class="field-label">Protein (g)</label><input type="number" min="0" step="0.1" class="input" name="protein" value="0" /></div>
+          <div><label class="field-label">Carbs (g)</label><input type="number" min="0" step="0.1" class="input" name="carbs" value="0" /></div>
+          <div><label class="field-label">Fats (g)</label><input type="number" min="0" step="0.1" class="input" name="fats" value="0" /></div>
+        </div>
+        <button type="submit" class="btn btn-primary mt-1">Save to Database</button>
+      </form>
+    </div>
+
+    <!-- Mobile Settings Modal -->
+    <div id="modalSettings" class="modal-box hidden">
+      <div class="row-between">
+        <h3>Backup & Data</h3>
+        <button class="btn-icon" onclick="closeAllModals()">✕</button>
+      </div>
+      <div class="stack-sm mt-3">
+        <button class="btn btn-primary" onclick="exportData(); closeAllModals();">Export JSON Backup</button>
+        <label class="btn" style="cursor:pointer;">
+          Import JSON Backup
+          <input type="file" accept=".json" onchange="importData(event); closeAllModals();" class="hidden" />
+        </label>
+        <button class="btn btn-danger" onclick="openModal('modalReset')">Reset / Sample Data</button>
+      </div>
+    </div>
+
+    <!-- Reset Modal -->
+    <div id="modalReset" class="modal-box hidden">
+      <h3>Reset Data</h3>
+      <p class="small muted mt-1">Choose whether to clear all records or reload the default sample data.</p>
+      <div class="stack-sm mt-3">
+        <button class="btn btn-danger" onclick="resetToEmpty()">Clear Everything (Start Fresh)</button>
+        <button class="btn" onclick="resetToSample()">Reload Sample Data</button>
+        <button class="btn-icon" onclick="closeAllModals()">Cancel</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ==================== SCRIPT ==================== -->
+  <script>
+    const STORAGE_KEY = 'lifeos_v2_offline';
+    const uid = () => 'id_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36);
+    const todayStr = () => new Date().toISOString().slice(0, 10);
+    const daysAgo = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
+
+    /* Rich Built-in Food Database including Pakistani Cuisine */
+    const BUILTIN_FOODS = [
+      { id: 'f_biryani', name: 'Chicken Biryani', unit: '1 plate (300g)', calories: 490, protein: 24, carbs: 62, fats: 16 },
+      { id: 'f_mkarahi', name: 'Mutton Karahi', unit: '1 serving (200g)', calories: 420, protein: 30, carbs: 6, fats: 30 },
+      { id: 'f_ckarahi', name: 'Chicken Karahi', unit: '1 serving (200g)', calories: 330, protein: 32, carbs: 7, fats: 19 },
+      { id: 'f_roti', name: 'Chapati / Roti', unit: '1 medium', calories: 120, protein: 3.5, carbs: 22, fats: 2 },
+      { id: 'f_paratha', name: 'Paratha (Plain)', unit: '1 medium', calories: 290, protein: 5, carbs: 36, fats: 14 },
+      { id: 'f_aparatha', name: 'Aloo Paratha', unit: '1 medium', calories: 340, protein: 6, carbs: 46, fats: 15 },
+      { id: 'f_daalchawal', name: 'Daal Chawal', unit: '1 plate', calories: 380, protein: 14, carbs: 64, fats: 7 },
+      { id: 'f_daalmash', name: 'Daal Mash', unit: '1 cup (200g)', calories: 240, protein: 13, carbs: 34, fats: 6 },
+      { id: 'f_nihari', name: 'Nihari (Beef)', unit: '1 bowl (250g)', calories: 460, protein: 34, carbs: 14, fats: 30 },
+      { id: 'f_haleem', name: 'Haleem', unit: '1 bowl (250g)', calories: 360, protein: 22, carbs: 38, fats: 13 },
+      { id: 'f_seekh', name: 'Seekh Kebab', unit: '2 pieces', calories: 280, protein: 24, carbs: 4, fats: 18 },
+      { id: 'f_chapli', name: 'Chapli Kebab', unit: '1 piece (120g)', calories: 310, protein: 20, carbs: 6, fats: 23 },
+      { id: 'f_tikka', name: 'Chicken Tikka (Quarter)', unit: '1 piece', calories: 260, protein: 36, carbs: 3, fats: 11 },
+      { id: 'f_pulao', name: 'Chicken Pulao', unit: '1 plate (300g)', calories: 430, protein: 20, carbs: 58, fats: 13 },
+      { id: 'f_chana', name: 'Chana Masala', unit: '1 bowl (200g)', calories: 270, protein: 12, carbs: 38, fats: 8 },
+      { id: 'f_omelette', name: 'Omelette (2 Eggs)', unit: '1 serving', calories: 210, protein: 13, carbs: 2, fats: 16 },
+      { id: 'f_boiledegg', name: 'Boiled Eggs', unit: '2 large', calories: 155, protein: 13, carbs: 1, fats: 11 },
+      { id: 'f_chai', name: 'Doodh Patti Chai', unit: '1 cup', calories: 110, protein: 3, carbs: 14, fats: 4.5 },
+      { id: 'f_lassi', name: 'Lassi (Sweet)', unit: '1 glass (300ml)', calories: 220, protein: 8, carbs: 32, fats: 7 },
+      { id: 'f_raita', name: 'Raita', unit: '1 bowl (100g)', calories: 65, protein: 3.5, carbs: 5, fats: 3 },
+      { id: 'f_banana', name: 'Banana', unit: '1 medium', calories: 105, protein: 1.3, carbs: 27, fats: 0.3 },
+      { id: 'f_apple', name: 'Apple', unit: '1 medium', calories: 95, protein: 0.5, carbs: 25, fats: 0.3 },
+      { id: 'f_rice', name: 'Rice (Plain Boiled)', unit: '1 cup', calories: 205, protein: 4.3, carbs: 45, fats: 0.4 },
+      { id: 'f_oats', name: 'Oats (Dry)', unit: '50g bowl', calories: 190, protein: 6.5, carbs: 33, fats: 3.5 },
+      { id: 'f_milk', name: 'Milk (Full Cream)', unit: '1 glass (250ml)', calories: 150, protein: 8, carbs: 12, fats: 8 },
+      { id: 'f_cbreast', name: 'Chicken Breast (Grilled)', unit: '150g', calories: 248, protein: 46, carbs: 0, fats: 5.4 },
+      { id: 'f_whey', name: 'Whey Protein', unit: '1 scoop (30g)', calories: 120, protein: 24, carbs: 3, fats: 1.5 },
+      { id: 'f_dahi', name: 'Yogurt / Dahi', unit: '1 bowl (150g)', calories: 95, protein: 5.5, carbs: 7, fats: 5 },
+      { id: 'f_halwapuri', name: 'Halwa Puri (1 Puri + Chana)', unit: '1 serving', calories: 480, protein: 10, carbs: 58, fats: 23 },
+      { id: 'f_samosa', name: 'Samosa (Aloo)', unit: '1 piece', calories: 260, protein: 4, carbs: 30, fats: 14 },
+      { id: 'f_pakora', name: 'Pakora (Mixed)', unit: '4 pieces', calories: 290, protein: 6, carbs: 28, fats: 17 }
+    ];
+
+    /* Offline Animated SVG Exercise Tutorial Library */
+    const TUTORIALS = [
+      {
+        name: 'Bench Press', muscle: 'Chest, Triceps',
+        cues: ['Plant feet firmly and slightly arch your lower back.', 'Lower the bar smoothly to mid-chest with elbows at ~45°.', 'Press straight up and lock out without bouncing.'],
+        svg: `<svg width="200" height="170" viewBox="0 0 200 170">
+          <rect x="45" y="110" width="110" height="10" rx="3" fill="#374259"/>
+          <rect x="55" y="120" width="8" height="32" fill="#262e3f"/><rect x="137" y="120" width="8" height="32" fill="#262e3f"/>
+          <circle cx="62" cy="100" r="10" fill="#94a3b8"/>
+          <line x1="72" y1="104" x2="140" y2="104" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/>
+          <g class="anim-bench">
+            <line x1="92" y1="104" x2="92" y2="52" stroke="#cbd5e1" stroke-width="5" stroke-linecap="round"/>
+            <line x1="56" y1="52" x2="128" y2="52" stroke="#3b82f6" stroke-width="5" stroke-linecap="round"/>
+            <rect x="52" y="38" width="8" height="28" rx="2" fill="#e6ebf2"/>
+            <rect x="124" y="38" width="8" height="28" rx="2" fill="#e6ebf2"/>
+          </g>
+        </svg>`
+      },
+      {
+        name: 'Squat', muscle: 'Quads, Glutes',
+        cues: ['Keep your chest up and core braced throughout.', 'Sit hips back and down until thighs are at least parallel.', 'Drive through mid-foot to stand back up tall.'],
+        svg: `<svg width="200" height="170" viewBox="0 0 200 170">
+          <line x1="30" y1="150" x2="170" y2="150" stroke="#374259" stroke-width="3"/>
+          <g class="anim-squat">
+            <circle cx="100" cy="40" r="11" fill="#94a3b8"/>
+            <line x1="65" y1="56" x2="135" y2="56" stroke="#3b82f6" stroke-width="5" stroke-linecap="round"/>
+            <rect x="61" y="44" width="7" height="24" rx="2" fill="#e6ebf2"/>
+            <rect x="132" y="44" width="7" height="24" rx="2" fill="#e6ebf2"/>
+            <line x1="100" y1="52" x2="100" y2="98" stroke="#cbd5e1" stroke-width="6" stroke-linecap="round"/>
+            <line x1="100" y1="98" x2="80" y2="125" stroke="#cbd5e1" stroke-width="5" stroke-linecap="round"/>
+            <line x1="100" y1="98" x2="120" y2="125" stroke="#cbd5e1" stroke-width="5" stroke-linecap="round"/>
+          </g>
+        </svg>`
+      },
+      {
+        name: 'Deadlift', muscle: 'Back, Hamstrings, Glutes',
+        cues: ['Keep the bar close over mid-foot and spine neutral.', 'Brace lats and push the floor away with your legs.', 'Lock hips at the top without leaning far back.'],
+        svg: `<svg width="200" height="170" viewBox="0 0 200 170">
+          <line x1="30" y1="150" x2="170" y2="150" stroke="#374259" stroke-width="3"/>
+          <circle cx="100" cy="46" r="10" fill="#94a3b8"/>
+          <line x1="100" y1="56" x2="100" y2="104" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/>
+          <line x1="100" y1="104" x2="88" y2="148" stroke="#94a3b8" stroke-width="5" stroke-linecap="round"/>
+          <line x1="100" y1="104" x2="112" y2="148" stroke="#94a3b8" stroke-width="5" stroke-linecap="round"/>
+          <g class="anim-row">
+            <line x1="88" y1="74" x2="88" y2="126" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round"/>
+            <line x1="112" y1="74" x2="112" y2="126" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round"/>
+            <line x1="58" y1="126" x2="142" y2="126" stroke="#3b82f6" stroke-width="5" stroke-linecap="round"/>
+            <circle cx="62" cy="126" r="11" fill="#e6ebf2"/><circle cx="138" cy="126" r="11" fill="#e6ebf2"/>
+          </g>
+        </svg>`
+      },
+      {
+        name: 'Pull-up', muscle: 'Lats, Biceps',
+        cues: ['Grip slightly wider than shoulder-width.', 'Pull elbows down toward ribs until chin clears the bar.', 'Lower slowly with full control to a dead hang.'],
+        svg: `<svg width="200" height="170" viewBox="0 0 200 170">
+          <line x1="40" y1="22" x2="160" y2="22" stroke="#3b82f6" stroke-width="6" stroke-linecap="round"/>
+          <g class="anim-pullup">
+            <circle cx="100" cy="54" r="10" fill="#94a3b8"/>
+            <line x1="100" y1="64" x2="100" y2="108" stroke="#cbd5e1" stroke-width="6" stroke-linecap="round"/>
+            <line x1="100" y1="68" x2="72" y2="30" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round"/>
+            <line x1="100" y1="68" x2="128" y2="30" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round"/>
+            <line x1="100" y1="108" x2="90" y2="142" stroke="#cbd5e1" stroke-width="5" stroke-linecap="round"/>
+            <line x1="100" y1="108" x2="110" y2="142" stroke="#cbd5e1" stroke-width="5" stroke-linecap="round"/>
+          </g>
+        </svg>`
+      },
+      {
+        name: 'Shoulder Press', muscle: 'Shoulders, Triceps',
+        cues: ['Brace your core and keep glutes tight.', 'Press dumbbells overhead until arms are nearly straight.', 'Control the descent back to ear level.'],
+        svg: `<svg width="200" height="170" viewBox="0 0 200 170">
+          <circle cx="100" cy="60" r="10" fill="#94a3b8"/>
+          <line x1="100" y1="70" x2="100" y2="118" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/>
+          <line x1="100" y1="118" x2="88" y2="152" stroke="#94a3b8" stroke-width="5" stroke-linecap="round"/>
+          <line x1="100" y1="118" x2="112" y2="152" stroke="#94a3b8" stroke-width="5" stroke-linecap="round"/>
+          <g class="anim-row">
+            <line x1="68" y1="78" x2="68" y2="48" stroke="#cbd5e1" stroke-width="5" stroke-linecap="round"/>
+            <line x1="132" y1="78" x2="132" y2="48" stroke="#cbd5e1" stroke-width="5" stroke-linecap="round"/>
+            <rect x="56" y="42" width="24" height="7" rx="3" fill="#3b82f6"/>
+            <rect x="120" y="42" width="24" height="7" rx="3" fill="#3b82f6"/>
+          </g>
+        </svg>`
+      },
+      {
+        name: 'Bicep Curl', muscle: 'Biceps',
+        cues: ['Keep elbows pinned tightly to your sides.', 'Curl upward without swinging your torso.', 'Squeeze at the top and lower slowly.'],
+        svg: `<svg width="200" height="170" viewBox="0 0 200 170">
+          <circle cx="100" cy="36" r="10" fill="#94a3b8"/>
+          <line x1="100" y1="46" x2="100" y2="108" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/>
+          <line x1="100" y1="108" x2="94" y2="152" stroke="#94a3b8" stroke-width="5" stroke-linecap="round"/>
+          <line x1="100" y1="108" x2="106" y2="152" stroke="#94a3b8" stroke-width="5" stroke-linecap="round"/>
+          <line x1="100" y1="58" x2="100" y2="92" stroke="#cbd5e1" stroke-width="5" stroke-linecap="round"/>
+          <g class="anim-curl">
+            <line x1="100" y1="92" x2="134" y2="92" stroke="#cbd5e1" stroke-width="5" stroke-linecap="round"/>
+            <rect x="129" y="82" width="12" height="20" rx="3" fill="#3b82f6"/>
+          </g>
+        </svg>`
+      },
+      {
+        name: 'Tricep Pushdown', muscle: 'Triceps',
+        cues: ['Keep upper arms locked at your sides.', 'Extend forearms all the way down and squeeze.', 'Return slowly to 90 degrees without moving shoulders.'],
+        svg: `<svg width="200" height="170" viewBox="0 0 200 170">
+          <circle cx="96" cy="36" r="10" fill="#94a3b8"/>
+          <line x1="96" y1="46" x2="96" y2="108" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/>
+          <line x1="96" y1="108" x2="90" y2="152" stroke="#94a3b8" stroke-width="5" stroke-linecap="round"/>
+          <line x1="96" y1="108" x2="104" y2="152" stroke="#94a3b8" stroke-width="5" stroke-linecap="round"/>
+          <line x1="100" y1="56" x2="100" y2="85" stroke="#cbd5e1" stroke-width="5" stroke-linecap="round"/>
+          <g class="anim-pushdown">
+            <line x1="100" y1="85" x2="136" y2="85" stroke="#cbd5e1" stroke-width="5" stroke-linecap="round"/>
+            <rect x="132" y="77" width="10" height="16" rx="3" fill="#3b82f6"/>
+          </g>
+        </svg>`
+      },
+      {
+        name: 'Lateral Raise', muscle: 'Side Delts',
+        cues: ['Keep a slight bend in both elbows.', 'Raise arms out to the sides up to shoulder height.', 'Lower under control without shrugging.'],
+        svg: `<svg width="200" height="170" viewBox="0 0 200 170">
+          <circle cx="100" cy="46" r="10" fill="#94a3b8"/>
+          <line x1="100" y1="56" x2="100" y2="112" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/>
+          <line x1="100" y1="112" x2="88" y2="152" stroke="#94a3b8" stroke-width="5" stroke-linecap="round"/>
+          <line x1="100" y1="112" x2="112" y2="152" stroke="#94a3b8" stroke-width="5" stroke-linecap="round"/>
+          <g class="anim-raise-l">
+            <line x1="88" y1="72" x2="88" y2="114" stroke="#cbd5e1" stroke-width="5" stroke-linecap="round"/>
+            <circle cx="88" cy="116" r="6" fill="#3b82f6"/>
+          </g>
+          <g class="anim-raise-r">
+            <line x1="112" y1="72" x2="112" y2="114" stroke="#cbd5e1" stroke-width="5" stroke-linecap="round"/>
+            <circle cx="112" cy="116" r="6" fill="#3b82f6"/>
+          </g>
+        </svg>`
+      },
+      {
+        name: 'Leg Press', muscle: 'Quads, Glutes',
+        cues: ['Place feet shoulder-width on the platform.', 'Lower smoothly without lifting your lower back off the pad.', 'Press up without aggressively locking your knees.'],
+        svg: `<svg width="200" height="170" viewBox="0 0 200 170">
+          <line x1="40" y1="130" x2="110" y2="130" stroke="#374259" stroke-width="8" stroke-linecap="round"/>
+          <line x1="45" y1="125" x2="72" y2="85" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/>
+          <circle cx="62" cy="78" r="9" fill="#94a3b8"/>
+          <g class="anim-bench">
+            <line x1="82" y1="118" x2="132" y2="70" stroke="#cbd5e1" stroke-width="6" stroke-linecap="round"/>
+            <line x1="122" y1="45" x2="152" y2="75" stroke="#3b82f6" stroke-width="7" stroke-linecap="round"/>
+          </g>
+        </svg>`
+      },
+      {
+        name: 'Lunges', muscle: 'Quads, Glutes, Balance',
+        cues: ['Step forward long enough so knee stays over mid-foot.', 'Drop back knee gently toward the floor.', 'Push back through the front heel to standing.'],
+        svg: `<svg width="200" height="170" viewBox="0 0 200 170">
+          <line x1="25" y1="150" x2="175" y2="150" stroke="#374259" stroke-width="3"/>
+          <g class="anim-squat">
+            <circle cx="100" cy="40" r="10" fill="#94a3b8"/>
+            <line x1="100" y1="50" x2="100" y2="96" stroke="#cbd5e1" stroke-width="6" stroke-linecap="round"/>
+            <line x1="100" y1="96" x2="72" y2="128" stroke="#cbd5e1" stroke-width="5" stroke-linecap="round"/>
+            <line x1="100" y1="96" x2="130" y2="126" stroke="#3b82f6" stroke-width="5" stroke-linecap="round"/>
+          </g>
+        </svg>`
+      },
+      {
+        name: 'Rows (Seated / Bent-Over)', muscle: 'Mid Back, Lats',
+        cues: ['Keep your spine neutral and chest proud.', 'Pull elbows back and squeeze shoulder blades together.', 'Stretch forward slowly between reps.'],
+        svg: `<svg width="200" height="170" viewBox="0 0 200 170">
+          <circle cx="88" cy="46" r="10" fill="#94a3b8"/>
+          <line x1="94" y1="56" x2="112" y2="108" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/>
+          <line x1="112" y1="108" x2="102" y2="150" stroke="#94a3b8" stroke-width="5" stroke-linecap="round"/>
+          <line x1="112" y1="108" x2="126" y2="150" stroke="#94a3b8" stroke-width="5" stroke-linecap="round"/>
+          <g class="anim-row">
+            <line x1="98" y1="74" x2="62" y2="104" stroke="#cbd5e1" stroke-width="5" stroke-linecap="round"/>
+            <rect x="52" y="96" width="16" height="16" rx="4" fill="#3b82f6"/>
+          </g>
+        </svg>`
+      },
+      {
+        name: 'Plank', muscle: 'Core, Abs',
+        cues: ['Form a straight line from head to heels.', 'Squeeze glutes and pull belly button slightly inward.', 'Breathe steadily without letting hips sag.'],
+        svg: `<svg width="200" height="170" viewBox="0 0 200 170">
+          <line x1="20" y1="126" x2="180" y2="126" stroke="#374259" stroke-width="3"/>
+          <g class="anim-squat" style="animation-duration:4s;">
+            <circle cx="48" cy="86" r="9" fill="#94a3b8"/>
+            <line x1="58" y1="90" x2="158" y2="116" stroke="#3b82f6" stroke-width="7" stroke-linecap="round"/>
+            <line x1="66" y1="94" x2="66" y2="122" stroke="#cbd5e1" stroke-width="5" stroke-linecap="round"/>
+            <line x1="158" y1="116" x2="164" y2="124" stroke="#cbd5e1" stroke-width="5" stroke-linecap="round"/>
+          </g>
+        </svg>`
+      }
+    ];
+
+    function buildDefaultState() {
+      return {
+        currency: 'Rs.',
+        activeTab: 'overview',
+        activeGymDay: 0,
+        money: {
+          accounts: [
+            { id: 'acc_bank', name: 'Bank Account', balance: 85000, isPocket: false },
+            { id: 'acc_jazz', name: 'JazzCash', balance: 18500, isPocket: false },
+            { id: 'acc_easy', name: 'EasyPaisa', balance: 12000, isPocket: false },
+            { id: 'acc_pocket', name: 'Cash in Pocket', balance: 6500, isPocket: true }
+          ],
+          incomes: [
+            { id: uid(), source: 'Salary', amount: 110000, date: daysAgo(15), accountId: 'acc_bank' },
+            { id: uid(), source: 'Freelance', amount: 30000, date: daysAgo(7), accountId: 'acc_jazz' }
+          ],
+          expenses: [
+            { id: uid(), amount: 4500, category: 'Gym', accountId: 'acc_pocket', note: 'Monthly Gym Fee', date: daysAgo(8) },
+            { id: uid(), amount: 2200, category: 'Food', accountId: 'acc_pocket', note: 'Weekly Groceries', date: daysAgo(3) },
+            { id: uid(), amount: 3200, category: 'Transport', accountId: 'acc_easy', note: 'Petrol', date: daysAgo(4) }
+          ],
+          khata: [
+            {
+              id: uid(), name: 'Ali Raza', reminderDate: daysAgo(1),
+              transactions: [{ id: uid(), type: 'give', amount: 5000, accountId: 'acc_jazz', note: 'Bike repair', date: daysAgo(12) }]
+            }
+          ]
+        },
+        gym: {
+          days: [
+            {
+              name: 'Day 1: Upper A', muscles: 'Chest, Back, Shoulders, Arms',
+              exercises: [
+                { id: 'ex_1', name: 'Bench Press', muscle: 'Chest', done: false, history: [{ date: daysAgo(7), sets: 4, reps: 8, weight: 65 }] },
+                { id: 'ex_2', name: 'Seated Row', muscle: 'Back', done: false, history: [{ date: daysAgo(7), sets: 4, reps: 10, weight: 55 }] },
+                { id: 'ex_3', name: 'Shoulder Press', muscle: 'Shoulders', done: false, history: [{ date: daysAgo(7), sets: 3, reps: 10, weight: 20 }] },
+                { id: 'ex_4', name: 'Bicep Curl', muscle: 'Biceps', done: false, history: [{ date: daysAgo(7), sets: 3, reps: 12, weight: 12 }] }
+              ]
+            },
+            {
+              name: 'Day 2: Lower A', muscles: 'Quads, Hamstrings, Calves, Core',
+              exercises: [
+                { id: 'ex_5', name: 'Squat', muscle: 'Quads', done: false, history: [{ date: daysAgo(6), sets: 4, reps: 8, weight: 80 }] },
+                { id: 'ex_6', name: 'Deadlift (RDL)', muscle: 'Hamstrings', done: false, history: [{ date: daysAgo(6), sets: 3, reps: 10, weight: 70 }] },
+                { id: 'ex_7', name: 'Plank', muscle: 'Core', done: false, history: [] }
+              ]
+            },
+            {
+              name: 'Day 3: Push', muscles: 'Chest, Shoulders, Triceps',
+              exercises: [
+                { id: 'ex_8', name: 'Incline Dumbbell Press', muscle: 'Upper Chest', done: false, history: [{ date: daysAgo(4), sets: 4, reps: 10, weight: 24 }] },
+                { id: 'ex_9', name: 'Lateral Raise', muscle: 'Side Delts', done: false, history: [{ date: daysAgo(4), sets: 4, reps: 15, weight: 8 }] },
+                { id: 'ex_10', name: 'Tricep Pushdown', muscle: 'Triceps', done: false, history: [{ date: daysAgo(4), sets: 3, reps: 12, weight: 25 }] }
+              ]
+            },
+            {
+              name: 'Day 4: Pull', muscles: 'Back, Rear Delts, Biceps',
+              exercises: [
+                { id: 'ex_11', name: 'Pull-up', muscle: 'Lats', done: false, history: [{ date: daysAgo(3), sets: 3, reps: 8, weight: 0 }] },
+                { id: 'ex_12', name: 'Rows (Bent-Over)', muscle: 'Back', done: false, history: [{ date: daysAgo(3), sets: 4, reps: 10, weight: 50 }] },
+                { id: 'ex_13', name: 'Bicep Curl (Hammer)', muscle: 'Biceps', done: false, history: [{ date: daysAgo(3), sets: 3, reps: 12, weight: 14 }] }
+              ]
+            },
+            {
+              name: 'Day 5: Legs & Core', muscles: 'Quads, Hamstrings, Glutes, Core',
+              exercises: [
+                { id: 'ex_14', name: 'Leg Press', muscle: 'Quads', done: false, history: [{ date: daysAgo(2), sets: 4, reps: 12, weight: 120 }] },
+                { id: 'ex_15', name: 'Lunges', muscle: 'Glutes / Quads', done: false, history: [{ date: daysAgo(2), sets: 3, reps: 12, weight: 15 }] }
+              ]
+            }
+          ]
+        },
+        calories: {
+          stats: { weight: 75, height: 175, bodyFat: 18, steps: 8000, goal: 'recomp' },
+          customFoods: [],
+          waterGlassesByDate: { [todayStr()]: 3 },
+          logsByDate: {
+            [todayStr()]: [
+              { id: uid(), slot: 'Breakfast', name: 'Omelette (2 Eggs)', qty: 1, calories: 210, protein: 13, carbs: 2, fats: 16 },
+              { id: uid(), slot: 'Breakfast', name: 'Chapati / Roti', qty: 1, calories: 120, protein: 3.5, carbs: 22, fats: 2 }
+            ]
+          }
+        }
+      };
+    }
+
+    let state = loadState();
+    let selectedFood = null;
+    let activeTutIdx = 0;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return buildDefaultState();
+    }
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+      catch { showToast('Could not save offline data'); }
+    }
+    function fmt(n) {
+      return `${state.currency} ${Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
+    }
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg; t.classList.add('show');
+      clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    /* ---------- Navigation ---------- */
+    function switchTab(tab) {
+      state.activeTab = tab; saveState();
+      document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      document.querySelectorAll('.mob-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      renderAll();
+    }
+    document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+    function syncCurrency(val) {
+      state.currency = val;
+      document.getElementById('currencySelect').value = val;
+      document.getElementById('currencySelectMobile').value = val;
+      saveState(); renderAll();
+    }
+    document.getElementById('currencySelect').addEventListener('change', e => syncCurrency(e.target.value));
+    document.getElementById('currencySelectMobile').addEventListener('change', e => syncCurrency(e.target.value));
+
+    /* ---------- Modals ---------- */
+    function openModal(id) {
+      populateAccountSelects();
+      document.getElementById('modalOverlay').classList.remove('hidden');
+      document.querySelectorAll('.modal-box').forEach(m => m.classList.add('hidden'));
+      document.getElementById(id).classList.remove('hidden');
+      document.querySelectorAll(`#${id} input[type="date"]`).forEach(i => {
+        if (!i.value && i.name !== 'reminderDate') i.value = todayStr();
+      });
+    }
+    function closeAllModals() {
+      document.getElementById('modalOverlay').classList.add('hidden');
+      document.querySelectorAll('.modal-box').forEach(m => m.classList.add('hidden'));
+    }
+    function closeOnBackdrop(e) { if (e.target.id === 'modalOverlay') closeAllModals(); }
+
+    function populateAccountSelects() {
+      const opts = state.money.accounts.map(a => `<option value="${a.id}">${a.name} (${fmt(a.balance)})</option>`).join('');
+      const nonPocket = state.money.accounts.filter(a => !a.isPocket).map(a => `<option value="${a.id}">${a.name} (${fmt(a.balance)})</option>`).join('');
+      ['incAccount', 'expAccount', 'khataAccount'].forEach(id => {
+        const el = document.getElementById(id); if (el) el.innerHTML = opts;
+      });
+      const wf = document.getElementById('withdrawFrom'); if (wf) wf.innerHTML = nonPocket || opts;
+      const dl = document.getElementById('friendsDatalist');
+      if (dl) dl.innerHTML = state.money.khata.map(f => `<option value="${f.name}">`).join('');
+    }
+
+    /* ---------- Money Helpers & Actions ---------- */
+    const khataBal = (f) => f.transactions.reduce((s, t) => s + (t.type === 'give' ? t.amount : -t.amount), 0);
+    const dueKhata = () => state.money.khata.filter(f => khataBal(f) > 0 && f.reminderDate && f.reminderDate <= todayStr());
+    function moneySummary() {
+      const accountsTotal = state.money.accounts.reduce((s, a) => s + Number(a.balance || 0), 0);
+      const pocket = state.money.accounts.filter(a => a.isPocket).reduce((s, a) => s + Number(a.balance || 0), 0);
+      const lent = state.money.khata.reduce((s, f) => s + Math.max(0, khataBal(f)), 0);
+      const totalIncome = state.money.incomes.reduce((s, i) => s + Number(i.amount || 0), 0);
+      const totalExpenses = state.money.expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+      return { accountsTotal, pocket, lent, netWorth: accountsTotal + lent, totalIncome, totalExpenses };
+    }
+
+    function openIncomeModal(editId = '') {
+      openModal('modalIncome');
+      if (editId) {
+        const inc = state.money.incomes.find(i => i.id === editId);
+        if (!inc) return;
+        document.getElementById('incomeModalTitle').textContent = 'Edit Income';
+        document.getElementById('incEditId').value = inc.id;
+        document.getElementById('incSource').value = inc.source;
+        document.getElementById('incAmount').value = inc.amount;
+        document.getElementById('incAccount').value = inc.accountId;
+        document.getElementById('incDate').value = inc.date;
+      } else {
+        document.getElementById('incomeModalTitle').textContent = 'Add Income';
+        document.getElementById('incEditId').value = '';
+        document.getElementById('incSource').value = '';
+        document.getElementById('incAmount').value = '';
+        document.getElementById('incDate').value = todayStr();
+      }
+    }
+
+    function handleSaveIncome(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const editId = fd.get('editId');
+      const source = fd.get('source');
+      const amount = Number(fd.get('amount'));
+      const accountId = fd.get('accountId');
+      const date = fd.get('date') || todayStr();
+
+      if (editId) {
+        const inc = state.money.incomes.find(i => i.id === editId);
+        if (inc) {
+          const oldAcc = state.money.accounts.find(a => a.id === inc.accountId);
+          if (oldAcc) oldAcc.balance = Math.max(0, oldAcc.balance - inc.amount);
+          inc.source = source; inc.amount = amount; inc.accountId = accountId; inc.date = date;
+          const newAcc = state.money.accounts.find(a => a.id === accountId);
+          if (newAcc) newAcc.balance += amount;
+        }
+        showToast('Income updated');
+      } else {
+        state.money.incomes.unshift({ id: uid(), source, amount, accountId, date });
+        const acc = state.money.accounts.find(a => a.id === accountId);
+        if (acc) acc.balance += amount;
+        showToast('Income added');
+      }
+      saveState(); closeAllModals(); renderAll();
+    }
+
+    function deleteIncome(id) {
+      const inc = state.money.incomes.find(i => i.id === id);
+      if (inc) {
+        const acc = state.money.accounts.find(a => a.id === inc.accountId);
+        if (acc) acc.balance = Math.max(0, acc.balance - inc.amount);
+      }
+      state.money.incomes = state.money.incomes.filter(i => i.id !== id);
+      saveState(); renderAll(); showToast('Income deleted');
+    }
+
+    function handleAddAccount(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      state.money.accounts.push({ id: uid(), name: fd.get('name'), balance: Number(fd.get('balance')), isPocket: false });
+      saveState(); e.target.reset(); closeAllModals(); renderAll(); showToast('Account added');
+    }
+
+    function handleWithdraw(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const amt = Number(fd.get('amount'));
+      const from = state.money.accounts.find(a => a.id === fd.get('fromAccountId'));
+      const pocket = state.money.accounts.find(a => a.isPocket);
+      if (from && pocket) {
+        from.balance = Math.max(0, from.balance - amt);
+        pocket.balance += amt;
+      }
+      saveState(); e.target.reset(); closeAllModals(); renderAll();
+      showToast(`Withdrew ${fmt(amt)} to Pocket`);
+    }
+
+    function handleAddExpense(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const amt = Number(fd.get('amount'));
+      const accId = fd.get('accountId');
+      state.money.expenses.unshift({
+        id: uid(), amount: amt, category: fd.get('category'), accountId: accId,
+        note: fd.get('note') || fd.get('category'), date: fd.get('date') || todayStr()
+      });
+      const acc = state.money.accounts.find(a => a.id === accId);
+      if (acc) acc.balance = Math.max(0, acc.balance - amt);
+      saveState(); e.target.reset(); closeAllModals(); renderAll(); showToast('Expense saved');
+    }
+
+    function deleteExpense(id) {
+      const exp = state.money.expenses.find(e => e.id === id);
+      if (exp) {
+        const acc = state.money.accounts.find(a => a.id === exp.accountId);
+        if (acc) acc.balance += exp.amount;
+      }
+      state.money.expenses = state.money.expenses.filter(e => e.id !== id);
+      saveState(); renderAll(); showToast('Expense removed');
+    }
+
+    function handleAddKhata(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const type = fd.get('type');
+      const name = fd.get('friendName').trim();
+      const amt = Number(fd.get('amount'));
+      const accId = fd.get('accountId');
+      const reminderDate = fd.get('reminderDate');
+      let friend = state.money.khata.find(f => f.name.toLowerCase() === name.toLowerCase());
+      if (!friend) {
+        friend = { id: uid(), name, reminderDate: reminderDate || '', transactions: [] };
+        state.money.khata.push(friend);
+      } else if (reminderDate) {
+        friend.reminderDate = reminderDate;
+      }
+      friend.transactions.unshift({ id: uid(), type, amount: amt, accountId: accId, note: fd.get('note') || (type === 'give' ? 'Lent' : 'Repaid'), date: todayStr() });
+      const acc = state.money.accounts.find(a => a.id === accId);
+      if (acc) acc.balance = type === 'give' ? Math.max(0, acc.balance - amt) : acc.balance + amt;
+      saveState(); e.target.reset(); closeAllModals(); renderAll(); showToast('Khata updated');
+    }
+
+    function markKhataPaid(id) {
+      const f = state.money.khata.find(x => x.id === id);
+      if (!f) return;
+      const owed = khataBal(f); if (owed <= 0) return;
+      const pocket = state.money.accounts.find(a => a.isPocket) || state.money.accounts[0];
+      f.transactions.unshift({ id: uid(), type: 'receive', amount: owed, accountId: pocket.id, note: 'Settled', date: todayStr() });
+      if (pocket) pocket.balance += owed;
+      f.reminderDate = '';
+      saveState(); renderAll(); showToast(`${f.name} marked paid`);
+    }
+
+    function updateKhataReminder(id, val) {
+      const f = state.money.khata.find(x => x.id === id);
+      if (f) { f.reminderDate = val; saveState(); renderAll(); showToast('Reminder updated'); }
+    }
+
+    /* ---------- Gym Actions ---------- */
+    function selectGymDay(idx) { state.activeGymDay = idx; saveState(); renderGym(); }
+
+    function openPlanDayModal(editIdx = null) {
+      openModal('modalPlanDay');
+      if (editIdx !== null && state.gym.days[editIdx]) {
+        document.getElementById('planDayModalTitle').textContent = 'Edit Workout Day';
+        document.getElementById('planEditIdx').value = editIdx;
+        document.getElementById('planDayName').value = state.gym.days[editIdx].name;
+        document.getElementById('planDayMuscles').value = state.gym.days[editIdx].muscles;
+      } else {
+        document.getElementById('planDayModalTitle').textContent = 'New Workout Day';
+        document.getElementById('planEditIdx').value = '';
+        document.getElementById('planDayName').value = '';
+        document.getElementById('planDayMuscles').value = '';
+      }
+    }
+
+    function handleSavePlanDay(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const editIdx = fd.get('editIdx');
+      const name = fd.get('name').trim();
+      const muscles = fd.get('muscles').trim() || 'Full Body';
+      if (editIdx !== '') {
+        const d = state.gym.days[Number(editIdx)];
+        if (d) { d.name = name; d.muscles = muscles; }
+        showToast('Workout day updated');
+      } else {
+        state.gym.days.push({ name, muscles, exercises: [] });
+        state.activeGymDay = state.gym.days.length - 1;
+        showToast('New workout day created');
+      }
+      saveState(); closeAllModals(); renderAll();
+    }
+
+    function deleteActiveGymDay() {
+      if (state.gym.days.length <= 1) { showToast('Keep at least 1 workout day'); return; }
+      state.gym.days.splice(state.activeGymDay, 1);
+      state.activeGymDay = Math.max(0, state.activeGymDay - 1);
+      saveState(); renderAll(); showToast('Workout day deleted');
+    }
+
+    function handleAddExercise(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      state.gym.days[state.activeGymDay].exercises.push({
+        id: uid(), name: fd.get('name').trim(), muscle: fd.get('muscle').trim() || 'General', done: false, history: []
+      });
+      saveState(); e.target.reset(); closeAllModals(); renderAll(); showToast('Exercise added');
+    }
+
+    function toggleExerciseDone(exId, checked) {
+      const ex = state.gym.days[state.activeGymDay].exercises.find(x => x.id === exId);
+      if (ex) { ex.done = checked; saveState(); renderAll(); }
+    }
+
+    function resetSessionTicks() {
+      state.gym.days[state.activeGymDay].exercises.forEach(ex => ex.done = false);
+      saveState(); renderAll(); showToast('Session checkboxes reset');
+    }
+
+    function removeExercise(exId) {
+      const d = state.gym.days[state.activeGymDay];
+      d.exercises = d.exercises.filter(x => x.id !== exId);
+      saveState(); renderAll(); showToast('Exercise removed');
+    }
+
+    function logExerciseSet(exId) {
+      const sets = Number(document.getElementById(`s_${exId}`).value || 0);
+      const reps = Number(document.getElementById(`r_${exId}`).value || 0);
+      const weight = Number(document.getElementById(`w_${exId}`).value || 0);
+      if (sets <= 0 || reps <= 0) { showToast('Enter valid sets & reps'); return; }
+      const ex = state.gym.days[state.activeGymDay].exercises.find(x => x.id === exId);
+      if (!ex) return;
+      ex.history.push({ date: todayStr(), sets, reps, weight });
+      ex.done = true;
+      saveState(); renderAll(); showToast(`Logged ${ex.name} (${weight} kg)`);
+    }
+
+    function openExerciseHistory(exId) {
+      const ex = state.gym.days[state.activeGymDay].exercises.find(x => x.id === exId);
+      if (!ex) return;
+      document.getElementById('exHistTitle').textContent = ex.name;
+      const best = ex.history.reduce((m, h) => Math.max(m, h.weight), 0);
+      document.getElementById('exHistBest').textContent = `Best weight: ${best} kg`;
+      document.getElementById('exHistList').innerHTML = ex.history.length
+        ? ex.history.slice().reverse().map(h => `
+          <div class="row-between card card-tight small">
+            <span class="muted">${h.date}</span>
+            <span class="num">${h.sets} sets × ${h.reps} reps</span>
+            <span class="bold num">${h.weight} kg</span>
+          </div>`).join('')
+        : '<p class="small muted">No sets logged yet.</p>';
+      openModal('modalExHistory');
+    }
+
+    /* ---------- Tutorial Modal ---------- */
+    function openTutorialModal() {
+      document.getElementById('tutSearchInput').value = '';
+      renderTutorialList();
+      selectTutorial(activeTutIdx);
+      openModal('modalTutorial');
+    }
+    function renderTutorialList() {
+      const q = document.getElementById('tutSearchInput').value.toLowerCase();
+      const items = TUTORIALS.map((t, i) => ({ t, i })).filter(({ t }) =>
+        t.name.toLowerCase().includes(q) || t.muscle.toLowerCase().includes(q)
+      );
+      document.getElementById('tutList').innerHTML = items.length
+        ? items.map(({ t, i }) => `<div class="tut-item ${i === activeTutIdx ? 'active' : ''}" onclick="selectTutorial(${i})">
+            <div>${t.name}</div>
+            <div class="xs muted">${t.muscle}</div>
+          </div>`).join('')
+        : '<div class="xs muted" style="padding:8px;">No matching exercises.</div>';
+    }
+    function selectTutorial(idx) {
+      activeTutIdx = idx;
+      const t = TUTORIALS[idx] || TUTORIALS[0];
+      document.getElementById('tutSvgStage').innerHTML = t.svg;
+      document.getElementById('tutExName').textContent = t.name;
+      document.getElementById('tutExMuscle').textContent = t.muscle;
+      document.getElementById('tutExCues').innerHTML = t.cues.map(c => `<li style="margin-bottom:4px;">${c}</li>`).join('');
+      renderTutorialList();
+    }
+
+    /* ---------- Calorie Calculator (Katch-McArdle + Steps) ---------- */
+    function getCalorieTargets() {
+      const st = state.calories.stats;
+      const weight = Math.max(30, Number(st.weight || 75));
+      const bf = Math.min(55, Math.max(4, Number(st.bodyFat || 18)));
+      const steps = Math.max(0, Number(st.steps || 0));
+      const lbm = weight * (1 - bf / 100);
+      const bmr = 370 + 21.6 * lbm; // Katch-McArdle
+      const stepBurn = steps * 0.04 * (weight / 70);
+      const tdee = bmr * 1.2 + stepBurn; // Sedentary base + actual daily steps
+      let adj = 0;
+      if (st.goal === 'loss') adj = -450;
+      else if (st.goal === 'gain') adj = 350;
+      const targetCal = Math.max(1200, Math.round(tdee + adj));
+      const protein = Math.round(lbm * 2.0);
+      const fats = Math.round((targetCal * 0.25) / 9);
+      const carbs = Math.max(50, Math.round((targetCal - (protein * 4 + fats * 9)) / 4));
+      return { lbm: Math.round(lbm * 10) / 10, bmr: Math.round(bmr), stepBurn: Math.round(stepBurn), tdee: Math.round(tdee), adj, targetCal, protein, carbs, fats };
+    }
+
+    function recalcCalories() {
+      state.calories.stats.weight = Number(document.getElementById('statWeight').value || 75);
+      state.calories.stats.height = Number(document.getElementById('statHeight').value || 175);
+      state.calories.stats.bodyFat = Number(document.getElementById('statBf').value || 18);
+      state.calories.stats.steps = Number(document.getElementById('statSteps').value || 0);
+      state.calories.stats.goal = document.getElementById('statGoal').value;
+      saveState(); renderAll();
+    }
+
+    /* ---------- Searchable Food Dropdown ---------- */
+    const allFoods = () => [...state.calories.customFoods, ...BUILTIN_FOODS];
+
+    function openFoodDropdown() {
+      filterFoodDropdown();
+      document.getElementById('foodDropdownList').classList.remove('hidden');
+    }
+    function filterFoodDropdown() {
+      const q = document.getElementById('foodSearchInput').value.toLowerCase();
+      const list = allFoods().filter(f => f.name.toLowerCase().includes(q));
+      const el = document.getElementById('foodDropdownList');
+      el.innerHTML = list.length
+        ? list.slice(0, 40).map(f => `<div class="combo-item" onmousedown="pickFood('${f.id}')">
+            <div><span class="bold">${f.name}</span> <span class="xs muted">(${f.unit})</span></div>
+            <span class="xs muted num">${f.calories} kcal</span>
+          </div>`).join('')
+        : '<div class="combo-item muted">No match — add via "+ Custom Food"</div>';
+      el.classList.remove('hidden');
+    }
+    function pickFood(id) {
+      selectedFood = allFoods().find(f => f.id === id) || null;
+      if (!selectedFood) return;
+      document.getElementById('foodSearchInput').value = selectedFood.name;
+      document.getElementById('foodDropdownList').classList.add('hidden');
+      document.getElementById('selectedFoodPreview').textContent =
+        `Selected: ${selectedFood.name} (${selectedFood.unit}) — ${selectedFood.calories} kcal · P ${selectedFood.protein}g · C ${selectedFood.carbs}g · F ${selectedFood.fats}g`;
+    }
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.combo')) document.getElementById('foodDropdownList').classList.add('hidden');
+    });
+
+    function handleAddMealEntry(e) {
+      e.preventDefault();
+      if (!selectedFood) {
+        const q = document.getElementById('foodSearchInput').value.trim().toLowerCase();
+        selectedFood = allFoods().find(f => f.name.toLowerCase() === q) || null;
+      }
+      if (!selectedFood) { showToast('Pick a food from the dropdown'); return; }
+      const qty = Math.max(0.25, Number(document.getElementById('mealQtyInput').value || 1));
+      const slot = document.getElementById('mealSlotSelect').value;
+      const t = todayStr();
+      if (!state.calories.logsByDate[t]) state.calories.logsByDate[t] = [];
+      state.calories.logsByDate[t].push({
+        id: uid(), slot, name: selectedFood.name, qty,
+        calories: Math.round(selectedFood.calories * qty),
+        protein: Math.round(selectedFood.protein * qty * 10) / 10,
+        carbs: Math.round(selectedFood.carbs * qty * 10) / 10,
+        fats: Math.round(selectedFood.fats * qty * 10) / 10
+      });
+      saveState();
+      selectedFood = null;
+      document.getElementById('foodSearchInput').value = '';
+      document.getElementById('mealQtyInput').value = '1';
+      document.getElementById('selectedFoodPreview').textContent = 'Meal added! Search again to log another.';
+      renderAll(); showToast('Meal logged');
+    }
+
+    function deleteMealEntry(id) {
+      const t = todayStr();
+      state.calories.logsByDate[t] = (state.calories.logsByDate[t] || []).filter(m => m.id !== id);
+      saveState(); renderAll();
+    }
+
+    function handleAddCustomFood(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const food = {
+        id: uid(), name: fd.get('name').trim(), unit: fd.get('unit').trim() || '1 serving',
+        calories: Number(fd.get('calories') || 0),
+        protein: Number(fd.get('protein') || 0),
+        carbs: Number(fd.get('carbs') || 0),
+        fats: Number(fd.get('fats') || 0)
+      };
+      state.calories.customFoods.unshift(food);
+      saveState(); e.target.reset(); closeAllModals();
+      pickFood(food.id);
+      showToast('Custom food saved to database');
+    }
+
+    function addWater(glasses) {
+      const t = todayStr();
+      state.calories.waterGlassesByDate[t] = (state.calories.waterGlassesByDate[t] || 0) + glasses;
+      saveState(); renderCalories();
+    }
+    function resetWater() {
+      state.calories.waterGlassesByDate[todayStr()] = 0;
+      saveState(); renderCalories();
+    }
+
+    /* ---------- Renderers ---------- */
+    function renderOverview() {
+      document.getElementById('todayDateLabel').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
+      const ms = moneySummary();
+      document.getElementById('ovNetWorth').textContent = fmt(ms.netWorth);
+      document.getElementById('ovPocket').textContent = fmt(ms.pocket);
+      document.getElementById('ovLent').textContent = fmt(ms.lent);
+      const spPct = ms.totalIncome > 0 ? Math.min(100, Math.round((ms.totalExpenses / ms.totalIncome) * 100)) : 0;
+      document.getElementById('ovSpendPct').textContent = `${spPct}%`;
+      document.getElementById('ovSpendBar').style.width = `${spPct}%`;
+
+      const due = dueKhata();
+      const alertBox = document.getElementById('overviewKhataAlert');
+      const sBadge = document.getElementById('sidebarDueBadge');
+      if (due.length > 0) {
+        alertBox.classList.remove('hidden');
+        document.getElementById('overviewKhataAlertText').textContent = due.map(f => `${f.name} (${fmt(khataBal(f))})`).join(', ');
+        sBadge.classList.remove('hidden'); sBadge.textContent = due.length;
+      } else {
+        alertBox.classList.add('hidden'); sBadge.classList.add('hidden');
+      }
+
+      const d = state.gym.days[state.activeGymDay] || state.gym.days[0];
+      const doneCount = d.exercises.filter(x => x.done).length;
+      document.getElementById('ovGymDay').textContent = d.name;
+      document.getElementById('ovGymMuscles').textContent = d.muscles;
+      document.getElementById('ovGymDone').textContent = `${doneCount} / ${d.exercises.length}`;
+      document.getElementById('ovGymBar').style.width = `${d.exercises.length ? Math.round((doneCount / d.exercises.length) * 100) : 0}%`;
+
+      const ct = getCalorieTargets();
+      const logs = state.calories.logsByDate[todayStr()] || [];
+      const eaten = logs.reduce((s, m) => s + m.calories, 0);
+      const cPct = Math.min(100, Math.round((eaten / ct.targetCal) * 100));
+      document.getElementById('ovCalLeft').textContent = Math.max(0, ct.targetCal - eaten).toLocaleString();
+      document.getElementById('ovCalSub').textContent = `${eaten.toLocaleString()} / ${ct.targetCal.toLocaleString()} kcal`;
+      document.getElementById('ovCalPct').textContent = `${cPct}%`;
+      document.getElementById('ovCalBar').style.width = `${cPct}%`;
+    }
+
+    function renderMoney() {
+      const ms = moneySummary();
+      document.getElementById('mNetWorth').textContent = fmt(ms.netWorth);
+      document.getElementById('mTotalIncome').textContent = fmt(ms.totalIncome);
+      document.getElementById('mTotalExpenses').textContent = fmt(ms.totalExpenses);
+      document.getElementById('mPocketCash').textContent = fmt(ms.pocket);
+      document.getElementById('mTotalLent').textContent = fmt(ms.lent);
+
+      const totalAcc = Math.max(1, ms.accountsTotal);
+      document.getElementById('accountsList').innerHTML = state.money.accounts.map(a => {
+        const pct = Math.round((a.balance / totalAcc) * 100);
+        return `<div class="card card-tight" style="background:var(--bg);">
+          <div class="row-between">
+            <span class="bold">${a.name}</span>
+            <span class="bold num">${fmt(a.balance)}</span>
+          </div>
+          <div class="row-between xs muted mt-1" style="margin-bottom:4px;">
+            <span>${a.isPocket ? 'Pocket Cash' : 'Account'}</span>
+            <span class="num">${pct}%</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+        </div>`;
+      }).join('');
+
+      document.getElementById('incomeCountLabel').textContent = `${state.money.incomes.length} entries`;
+      document.getElementById('incomeList').innerHTML = state.money.incomes.length
+        ? state.money.incomes.map(i => `<div class="row-between card card-tight" style="background:var(--bg);">
+            <div><div class="bold small">${i.source}</div><div class="xs muted">${i.date}</div></div>
+            <div class="row">
+              <span class="bold num small">${fmt(i.amount)}</span>
+              <button class="btn-icon xs" onclick="openIncomeModal('${i.id}')">Edit</button>
+              <button class="btn-icon xs" onclick="deleteIncome('${i.id}')">✕</button>
+            </div>
+          </div>`).join('')
+        : '<p class="xs muted">No income entries yet.</p>';
+
+      const cats = {};
+      state.money.expenses.forEach(e => cats[e.category] = (cats[e.category] || 0) + e.amount);
+      const expTotal = Math.max(1, ms.totalExpenses);
+      document.getElementById('expenseCountLabel').textContent = `${state.money.expenses.length} entries`;
+      document.getElementById('expenseBreakdown').innerHTML = Object.keys(cats).length
+        ? Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([cat, amt]) => {
+            const pct = Math.round((amt / expTotal) * 100);
+            return `<div>
+              <div class="row-between small" style="margin-bottom:4px;">
+                <span>${cat}</span>
+                <span class="num"><strong class="muted" style="font-weight:500;">${pct}%</strong> · ${fmt(amt)}</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+            </div>`;
+          }).join('')
+        : '<p class="xs muted">No expenses logged yet.</p>';
+
+      const due = dueKhata();
+      const kBadge = document.getElementById('khataDueBadge');
+      if (due.length > 0) { kBadge.classList.remove('hidden'); kBadge.textContent = `${due.length} Call Due`; }
+      else kBadge.classList.add('hidden');
+
+      const today = todayStr();
+      document.getElementById('khataList').innerHTML = state.money.khata.length
+        ? state.money.khata.map(f => {
+            const bal = khataBal(f);
+            const overdue = bal > 0 && f.reminderDate && f.reminderDate <= today;
+            return `<div class="card card-tight stack-sm" style="background:var(--bg); border-color:${overdue ? 'var(--danger)' : 'var(--border)'};">
+              <div class="row-between">
+                <div>
+                  <div class="row">
+                    <span class="bold">${f.name}</span>
+                    ${overdue ? '<span class="badge danger">Call Due</span>' : ''}
+                  </div>
+                  <div class="xs muted">${bal > 0 ? 'Owes you' : bal < 0 ? 'You owe' : 'Settled'}</div>
+                </div>
+                <span class="bold num" style="font-size:16px;">${fmt(Math.abs(bal))}</span>
+              </div>
+              <div class="row-between" style="border-top:1px solid var(--border); padding-top:8px;">
+                <div class="row xs muted">
+                  <span>Call:</span>
+                  <input type="date" value="${f.reminderDate || ''}" onchange="updateKhataReminder('${f.id}', this.value)" class="input" style="width:auto;padding:3px 6px;font-size:11px;" />
+                </div>
+                ${bal > 0 ? `<button class="btn btn-sm" onclick="markKhataPaid('${f.id}')">Mark Paid</button>` : ''}
+              </div>
+            </div>`;
+          }).join('')
+        : '<p class="xs muted">No Khata records yet.</p>';
+
+      document.getElementById('recentExpensesBody').innerHTML = state.money.expenses.slice(0, 15).map(e => {
+        const acc = state.money.accounts.find(a => a.id === e.accountId);
+        return `<tr>
+          <td class="muted">${e.date}</td>
+          <td>${e.note}</td>
+          <td><span class="badge">${e.category}</span></td>
+          <td class="muted">${acc ? acc.name : '—'}</td>
+          <td style="text-align:right;" class="num bold">-${fmt(e.amount)}</td>
+          <td style="text-align:right;"><button class="btn-icon xs" onclick="deleteExpense('${e.id}')">✕</button></td>
+        </tr>`;
+      }).join('');
+    }
+
+    function renderGym() {
+      document.getElementById('gymDayTabs').innerHTML = state.gym.days.map((d, i) => `
+        <button class="btn btn-sm ${i === state.activeGymDay ? 'btn-primary' : ''}" onclick="selectGymDay(${i})">${d.name}</button>
+      `).join('');
+
+      const active = state.gym.days[state.activeGymDay] || state.gym.days[0];
+      document.getElementById('activeGymDayTitle').textContent = active.name;
+      document.getElementById('activeGymDayMuscles').textContent = active.muscles;
+
+      const done = active.exercises.filter(x => x.done).length;
+      const total = active.exercises.length;
+      document.getElementById('gymSessionText').textContent = `${done} / ${total} completed`;
+      document.getElementById('gymSessionBar').style.width = `${total ? Math.round((done / total) * 100) : 0}%`;
+
+      document.getElementById('gymExercisesList').innerHTML = active.exercises.length
+        ? active.exercises.map(ex => {
+            const last = ex.history[ex.history.length - 1];
+            const best = ex.history.reduce((m, h) => Math.max(m, h.weight), 0);
+            return `<div class="card card-tight row-between ${ex.done ? 'ex-done' : ''}" style="background:var(--bg);">
+              <div class="row" style="min-width:200px;">
+                <input type="checkbox" class="ex-check" ${ex.done ? 'checked' : ''} onchange="toggleExerciseDone('${ex.id}', this.checked)" />
+                <div>
+                  <div class="bold ex-name">${ex.name} <span class="badge" style="margin-left:4px;">${ex.muscle}</span></div>
+                  <div class="xs muted mt-1">Best: ${best} kg · Last: ${last ? `${last.sets}×${last.reps} @ ${last.weight}kg (${last.date})` : '—'}</div>
+                </div>
+              </div>
+              <div class="row wrap">
+                <input id="s_${ex.id}" type="number" class="input" style="width:52px;padding:5px;text-align:center;" value="${last ? last.sets : 3}" title="Sets" />
+                <span class="xs muted">×</span>
+                <input id="r_${ex.id}" type="number" class="input" style="width:52px;padding:5px;text-align:center;" value="${last ? last.reps : 10}" title="Reps" />
+                <span class="xs muted">@</span>
+                <input id="w_${ex.id}" type="number" step="0.5" class="input" style="width:62px;padding:5px;text-align:center;" value="${last ? last.weight : 20}" title="Weight (kg)" />
+                <button class="btn btn-sm" onclick="logExerciseSet('${ex.id}')">Log</button>
+                <button class="btn btn-sm" onclick="openExerciseHistory('${ex.id}')">History</button>
+                <button class="btn-icon xs" onclick="removeExercise('${ex.id}')">✕</button>
+              </div>
+            </div>`;
+          }).join('')
+        : '<p class="small muted">No exercises in this day yet. Click "+ Add Exercise" to build your plan.</p>';
+    }
+
+    function renderCalories() {
+      const st = state.calories.stats;
+      document.getElementById('statWeight').value = st.weight;
+      document.getElementById('statHeight').value = st.height;
+      document.getElementById('statBf').value = st.bodyFat;
+      document.getElementById('statSteps').value = st.steps;
+      document.getElementById('statGoal').value = st.goal;
+
+      const ct = getCalorieTargets();
+      document.getElementById('calcSummaryBadge').textContent = `Target: ${ct.targetCal.toLocaleString()} kcal/day`;
+      document.getElementById('calcFormulaReadout').innerHTML = `
+        <span>LBM: <strong style="color:var(--text);">${ct.lbm} kg</strong></span>
+        <span>BMR (Katch-McArdle): <strong style="color:var(--text);">${ct.bmr} kcal</strong></span>
+        <span>Steps Burn: <strong style="color:var(--text);">+${ct.stepBurn} kcal</strong></span>
+        <span>Goal Adjustment: <strong style="color:var(--text);">${ct.adj >= 0 ? '+' : ''}${ct.adj} kcal</strong></span>
+      `;
+
+      const logs = state.calories.logsByDate[todayStr()] || [];
+      const sum = logs.reduce((a, m) => ({
+        calories: a.calories + m.calories,
+        protein: Math.round((a.protein + m.protein) * 10) / 10,
+        carbs: Math.round((a.carbs + m.carbs) * 10) / 10,
+        fats: Math.round((a.fats + m.fats) * 10) / 10
+      }), { calories: 0, protein: 0, carbs: 0, fats: 0 });
+
+      const left = Math.max(0, ct.targetCal - sum.calories);
+      document.getElementById('calLeftLabel').textContent = `${left.toLocaleString()} kcal left`;
+      document.getElementById('calProgressText').textContent = `${sum.calories.toLocaleString()} / ${ct.targetCal.toLocaleString()} kcal`;
+      document.getElementById('calProgressBar').style.width = `${Math.min(100, (sum.calories / ct.targetCal) * 100)}%`;
+
+      document.getElementById('proText').textContent = `${sum.protein}/${ct.protein}g`;
+      document.getElementById('proBar').style.width = `${Math.min(100, (sum.protein / Math.max(1, ct.protein)) * 100)}%`;
+      document.getElementById('carbText').textContent = `${sum.carbs}/${ct.carbs}g`;
+      document.getElementById('carbBar').style.width = `${Math.min(100, (sum.carbs / Math.max(1, ct.carbs)) * 100)}%`;
+      document.getElementById('fatText').textContent = `${sum.fats}/${ct.fats}g`;
+      document.getElementById('fatBar').style.width = `${Math.min(100, (sum.fats / Math.max(1, ct.fats)) * 100)}%`;
+
+      const glasses = state.calories.waterGlassesByDate[todayStr()] || 0;
+      const liters = (glasses * 0.25).toFixed(2);
+      document.getElementById('waterText').textContent = `${glasses} / 8 glasses (${liters} L)`;
+      document.getElementById('waterBar').style.width = `${Math.min(100, (glasses / 8) * 100)}%`;
+
+      document.getElementById('todayMealsList').innerHTML = logs.length
+        ? logs.map(m => `<div class="row-between card card-tight" style="background:var(--bg);">
+            <div>
+              <div class="row">
+                <span class="badge">${m.slot}</span>
+                <span class="bold small">${m.name}</span>
+                <span class="xs muted">×${m.qty}</span>
+              </div>
+              <div class="xs muted mt-1">P: ${m.protein}g · C: ${m.carbs}g · F: ${m.fats}g</div>
+            </div>
+            <div class="row">
+              <span class="bold num">${m.calories} kcal</span>
+              <button class="btn-icon xs" onclick="deleteMealEntry('${m.id}')">✕</button>
+            </div>
+          </div>`).join('')
+        : '<p class="small muted">No meals logged today yet.</p>';
+    }
+
+    function renderAll() {
+      document.getElementById('currencySelect').value = state.currency;
+      document.getElementById('currencySelectMobile').value = state.currency;
+      renderOverview(); renderMoney(); renderGym(); renderCalories();
+    }
+
+    /* ---------- Backup / Reset ---------- */
+    function exportData() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = `lifeos-backup-${todayStr()}.json`;
+      a.click(); URL.revokeObjectURL(url); showToast('Backup exported');
+    }
+    function importData(e) {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (parsed.money && parsed.gym && parsed.calories) {
+            state = parsed; saveState(); renderAll(); showToast('Backup imported');
+          } else showToast('Invalid backup file');
+        } catch { showToast('Error reading JSON'); }
+      };
+      r.readAsText(f); e.target.value = '';
+    }
+    function resetToEmpty() {
+      state = buildDefaultState();
+      state.money.accounts = [{ id: 'acc_pocket', name: 'Cash in Pocket', balance: 0, isPocket: true }];
+      state.money.incomes = []; state.money.expenses = []; state.money.khata = [];
+      state.gym.days.forEach(d => d.exercises.forEach(ex => { ex.history = []; ex.done = false; }));
+      state.calories.logsByDate = {}; state.calories.waterGlassesByDate = {};
+      saveState(); closeAllModals(); renderAll(); showToast('Cleared all data');
+    }
+    function resetToSample() {
+      state = buildDefaultState(); saveState(); closeAllModals(); renderAll(); showToast('Sample data loaded');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => switchTab(state.activeTab || 'overview'));
+  </script>
+</body>
+</html>
